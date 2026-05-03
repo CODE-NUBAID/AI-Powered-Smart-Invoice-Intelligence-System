@@ -1,0 +1,198 @@
+{
+  "name": "AI Smart Invoice Processing System",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": ["INBOX"],
+          "q": "subject:(invoice OR bill OR payment)",
+          "readStatus": "unread"
+        }
+      },
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "operation": "binaryData"
+      },
+      "name": "Prepare Attachment",
+      "type": "n8n-nodes-base.moveBinaryData",
+      "typeVersion": 1,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:5000/process-invoice",
+        "method": "POST",
+        "sendBinaryData": true,
+        "binaryPropertyName": "attachment_0"
+      },
+      "name": "Send to AI (RAG API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "parsed",
+              "value": "={{JSON.parse($json[\"data\"])}}",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": "",
+        "sheetName": "Sheet1",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "InvoiceNumber": "={{$json.parsed.invoice_number}}",
+            "Client": "={{$json.parsed.client}}",
+            "Amount": "={{$json.parsed.amount}}",
+            "DueDate": "={{$json.parsed.due_date}}",
+            "Risk": "={{$json.parsed.risk}}"
+          }
+        }
+      },
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [900, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{$json.parsed.risk}}",
+              "rightValue": "HIGH",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "name": "Check Risk Level",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "🚨 HIGH RISK Invoice Alert",
+        "message": "High risk invoice detected.\n\nClient: {{$json.parsed.client}}\nAmount: {{$json.parsed.amount}}\nDue: {{$json.parsed.due_date}}"
+      },
+      "name": "Send High Priority Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [1300, 200],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "📄 Invoice Processed",
+        "message": "Invoice processed successfully.\n\nClient: {{$json.parsed.client}}\nAmount: {{$json.parsed.amount}}\nDue: {{$json.parsed.due_date}}"
+      },
+      "name": "Send Normal Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [1300, 400],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Attachment",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Prepare Attachment": {
+      "main": [
+        [
+          {
+            "node": "Send to AI (RAG API)",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Send to AI (RAG API)": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Check Risk Level",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Check Risk Level": {
+      "main": [
+        [
+          {
+            "node": "Send High Priority Alert",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Send Normal Notification",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  }
+}
