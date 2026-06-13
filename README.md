@@ -20,29 +20,67 @@ This project builds a **fully automated AI-powered system** that:
 
 ---
 
-## 🧠 System Architecture
-Gmail → n8n Workflow → Python RAG API → AI Analysis → JSON Output → n8n → Actions
+## System Architecture
+
+```mermaid
+flowchart LR
+
+A[Gmail Inbox] --> B[n8n Workflow]
+
+B --> C[PDF Extraction]
+
+C --> D[Flask API]
+
+D --> E[Document Processing]
+
+E --> F[FAISS Vector Store]
+
+F --> G[LangChain RAG Engine]
+
+G --> H[Google Gemini]
+
+H --> I[Structured JSON Output]
+
+I --> J[Google Sheets]
+
+I --> K[Risk Analysis]
+
+K --> L[Email Alerts]
+
+K --> M[Business Actions]
+```
+
 
 
 ---
 
-## 🔄 Workflow Pipeline
-📩 Email Received
-↓
-📎 Extract Attachment (n8n)
-↓
-🌐 Send to Python API (Webhook)
-↓
-🧠 RAG Engine (LangChain + Gemini)
-↓
-📦 Structured JSON Output
-↓
-📊 Store in Google Sheets
-↓
-⚠️ Risk Evaluation
-↓
-📢 Smart Notification
+## Workflow Execution
 
+```text
+1. Invoice Email Received
+
+2. n8n Detects New Email
+
+3. PDF Attachment Extracted
+
+4. File Sent to Flask API
+
+5. Invoice Text Processed
+
+6. Document Embedded into FAISS
+
+7. Relevant Context Retrieved
+
+8. Gemini Generates Analysis
+
+9. Structured JSON Created
+
+10. Risk Evaluation Performed
+
+11. Data Stored in Google Sheets
+
+12. Notifications & Actions Triggered
+```
 
 ---
 
@@ -81,23 +119,25 @@ Gmail → n8n Workflow → Python RAG API → AI Analysis → JSON Output → n8
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
-ai-invoice-system/
+```bash
+AI-Powered-Smart-Invoice-Intelligence-System/
 │
 ├── backend/
-│ ├── app.py # Flask API server
-│ ├── rag_engine.py # RAG + AI logic
-│ ├── requirements.txt
-│ └── .env
+│   ├── app.py
+│   ├── rag_engine.py
+│   ├── requirements.txt
+│   └── .env
 │
 ├── n8n-workflow/
-│ └── n8n-invoice-ai-workflow.json
+│   └── n8n-invoice-ai-workflow.json
 │
 ├── sample-data/
-│ └── invoice.pdf
+│   └── invoice.pdf
 │
 └── README.md
+```
 
 
 ---
